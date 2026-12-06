@@ -101,6 +101,13 @@ function loadNotifications(): Promise<NotificationsModule | null> {
 
 /** True if notifications are allowed. Asks the system once (on Android 13+) if nothing was decided yet. */
 export async function ensureNotificationPermission(askIfNeeded: boolean): Promise<boolean> {
+  if (Platform.OS === 'web') {
+    // Browsers have their own Notification API (expo-notifications cannot schedule on the web).
+    if (typeof Notification === 'undefined') return false;
+    if (Notification.permission === 'granted') return true;
+    if (!askIfNeeded || Notification.permission === 'denied') return false;
+    return (await Notification.requestPermission()) === 'granted';
+  }
   const N = await loadNotifications();
   if (!N) return false;
   try {
@@ -133,6 +140,16 @@ export async function permissionForAlerts(): Promise<boolean> {
 }
 
 export async function sendNotification(title: string, body: string): Promise<void> {
+  if (Platform.OS === 'web') {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      try {
+        new Notification(title, { body });
+      } catch {
+        // some browsers only allow notifications from a service worker; the Home card still shows it
+      }
+    }
+    return;
+  }
   const N = await loadNotifications();
   if (!N) return;
   try {

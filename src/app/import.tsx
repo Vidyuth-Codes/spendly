@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
-import { File } from 'expo-file-system';
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -24,6 +23,7 @@ import { MappingStep } from '@/features/import/mapping-step';
 import { assignKeys, normalizeRows, type BadRow } from '@/features/import/normalize';
 import { ReviewStep, type ReviewItem } from '@/features/import/review-step';
 import { useTheme } from '@/hooks/use-theme';
+import { readUriText } from '@/lib/files';
 
 type Step = 'pick' | 'map' | 'review' | 'done';
 
@@ -75,7 +75,7 @@ export default function ImportScreen() {
       if (asset.size && asset.size > MAX_BYTES) return setError('That file is too large (over 8 MB). Try a shorter date range.');
 
       setBusy(true);
-      const parsed = parseCsv(await new File(asset.uri).text());
+      const parsed = parseCsv(await readUriText(asset.uri));
       if (parsed.length < 2) return setError('No transactions found in that file. Is it a CSV export?');
 
       setFileName(asset.name);

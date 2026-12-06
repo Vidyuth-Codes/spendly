@@ -1,8 +1,6 @@
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
-
 import type { Transaction } from '@/features/transactions/api';
 import { todayISO } from '@/lib/dates';
+import { shareTextFile } from '@/lib/files';
 import { supabase } from '@/lib/supabase';
 
 import { neutralizeFormula, toCsv } from './csv';
@@ -57,12 +55,6 @@ export async function exportTransactionsCsv(range?: { from: string; to: string }
   if (all.length === 0) return 0;
 
   const csv = buildExportCsv(all, (id) => (id ? (names.get(id) ?? '') : ''));
-  const file = new File(Paths.cache, `spendly-transactions-${todayISO()}.csv`);
-  if (file.exists) file.delete();
-  file.create();
-  file.write(csv);
-
-  if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing is not available on this device.');
-  await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', dialogTitle: 'Export transactions' });
+  await shareTextFile(`spendly-transactions-${todayISO()}.csv`, csv, 'text/csv', 'Export transactions');
   return all.length;
 }

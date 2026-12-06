@@ -1,20 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
-import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Platform,
-  Pressable,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Chip } from '@/components/chip';
+import { DateField } from '@/components/date-field';
 import { Button, ErrorText, Field } from '@/components/form';
 import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
@@ -33,7 +24,8 @@ import { ReceiptField } from '@/features/receipts/receipt-field';
 import { TagInput } from '@/features/tags/tag-input';
 import { useMyTags } from '@/features/tags/api';
 import { useTheme } from '@/hooks/use-theme';
-import { dayLabel, fromISODate, todayISO, toISODate } from '@/lib/dates';
+import { Alert } from '@/lib/alert';
+import { todayISO } from '@/lib/dates';
 import { paiseToInput, parseRupees, sanitizeAmountInput } from '@/lib/money';
 
 export default function TransactionScreen() {
@@ -73,7 +65,6 @@ function TransactionForm({ initial }: { initial?: Transaction }) {
   const [newReceipt, setNewReceipt] = useState<string | null>(null);
   const [receiptRemoved, setReceiptRemoved] = useState(false);
   const storedReceipt = receiptRemoved ? null : (initial?.receipt_path ?? null);
-  const [showIosPicker, setShowIosPicker] = useState(false);
   const [amountError, setAmountError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -90,21 +81,6 @@ function TransactionForm({ initial }: { initial?: Transaction }) {
   const onType = (next: TxnType) => {
     setType(next);
     if (current && current.kind !== next) setCategoryId(null);
-  };
-
-  const openDatePicker = () => {
-    if (Platform.OS === 'android') {
-      DateTimePickerAndroid.open({
-        value: fromISODate(date),
-        mode: 'date',
-        maximumDate: new Date(),
-        onChange: (event, picked) => {
-          if (event.type === 'set' && picked) setDate(toISODate(picked));
-        },
-      });
-    } else {
-      setShowIosPicker((v) => !v);
-    }
   };
 
   const onSave = () => {
@@ -208,22 +184,7 @@ function TransactionForm({ initial }: { initial?: Transaction }) {
 
         <View style={styles.group}>
           <ThemedText type="smallBold">Date</ThemedText>
-          <Pressable
-            accessibilityRole="button"
-            onPress={openDatePicker}
-            style={[styles.dateButton, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-            <Ionicons name="calendar-outline" size={20} color={theme.textSecondary} />
-            <ThemedText>{dayLabel(date)}</ThemedText>
-          </Pressable>
-          {showIosPicker && Platform.OS === 'ios' ? (
-            <DateTimePicker
-              value={fromISODate(date)}
-              mode="date"
-              display="inline"
-              maximumDate={new Date()}
-              onChange={(_e, picked) => picked && setDate(toISODate(picked))}
-            />
-          ) : null}
+          <DateField value={date} onChange={setDate} />
         </View>
 
         <View style={styles.group}>
@@ -285,13 +246,4 @@ const styles = StyleSheet.create({
   amountInput: { fontFamily: Type.displayHeavy, fontSize: 44, minWidth: 80, paddingVertical: 0 },
   group: { gap: Spacing.two },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  dateButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 14,
-  },
 });

@@ -5,8 +5,8 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { Platform, View } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { AuthShell } from '@/components/auth-shell';
@@ -14,6 +14,9 @@ import { BudgetAlertWatcher } from '@/components/budget-alert-watcher';
 import { OfflineBanner } from '@/components/offline-banner';
 import { RecurringIncomeSync } from '@/components/recurring-income-sync';
 import { Colors, Type } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useTheme } from '@/hooks/use-theme';
+import { AlertHost } from '@/lib/alert';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { queryClient } from '@/lib/query-client';
 import { isSupabaseConfigured } from '@/lib/supabase';
@@ -78,6 +81,20 @@ function RootNavigator() {
   );
 }
 
+/**
+ * On a computer the app is a centered, phone-width column instead of stretching across the screen.
+ * On phones it adds nothing.
+ */
+function WebFrame({ children }: { children: ReactNode }) {
+  const theme = useTheme();
+  if (Platform.OS !== 'web') return <>{children}</>;
+  return (
+    <View style={{ flex: 1, alignItems: 'center', backgroundColor: theme.background }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: 520, backgroundColor: theme.background }}>{children}</View>
+    </View>
+  );
+}
+
 function Shell({ fontsReady }: { fontsReady: boolean }) {
   const { ready: themeReady } = useThemePreference();
   const colorScheme = useColorScheme();
@@ -100,7 +117,10 @@ function Shell({ fontsReady }: { fontsReady: boolean }) {
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <ThemeProvider value={colorScheme === 'dark' ? DarkNav : LightNav}>
-            <RootNavigator />
+            <WebFrame>
+              <RootNavigator />
+            </WebFrame>
+            <AlertHost />
             <StatusBar style="auto" />
           </ThemeProvider>
         </AuthProvider>

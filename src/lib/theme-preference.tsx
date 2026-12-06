@@ -33,7 +33,10 @@ export function ThemePreferenceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    Appearance.setColorScheme(preference === 'system' ? 'unspecified' : preference);
+    // Also tell the OS, so native pieces (the Android date dialog) match. Browsers do not have this.
+    if (typeof Appearance.setColorScheme === 'function') {
+      Appearance.setColorScheme(preference === 'system' ? 'unspecified' : preference);
+    }
   }, [preference]);
 
   const setPreference = useCallback((next: ThemePreference) => {

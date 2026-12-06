@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import { File } from 'expo-file-system';
+import { Platform } from 'react-native';
 
+import { readUriBytes } from '@/lib/files';
 import { supabase } from '@/lib/supabase';
 
 const BUCKET = 'receipts';
@@ -15,7 +16,9 @@ export type ReceiptSource = 'camera' | 'library';
  * Throws a readable Error when permission is refused.
  */
 export async function pickReceipt(source: ReceiptSource): Promise<string | null> {
-  if (source === 'camera') {
+  // In a browser there is no camera API to ask permission for: the file chooser offers the camera on
+  // phones, so both choices use it.
+  if (source === 'camera' && Platform.OS !== 'web') {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) throw new Error('Camera access is turned off. You can allow it in your phone settings.');
     const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 });
@@ -32,7 +35,7 @@ export async function uploadReceipt(userId: string, uri: string): Promise<string
     compress: 0.7,
     format: ImageManipulator.SaveFormat.JPEG,
   });
-  const bytes = await new File(small.uri).arrayBuffer();
+  const bytes = await readUriBytes(small.uri);
 
   // A random name per upload: replacing a receipt never reuses a path, so stale signed links and
   // caches can never show the old image.
