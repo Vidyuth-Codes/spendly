@@ -1,15 +1,16 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AmountInput } from '@/components/amount-input';
 import { Chip } from '@/components/chip';
 import { DateField } from '@/components/date-field';
 import { Button, ErrorText, Field } from '@/components/form';
 import { Segmented } from '@/components/segmented';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing, Type } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { activeCategories, useCategories } from '@/features/categories/api';
 import {
   PAYMENT_METHODS,
@@ -144,18 +145,7 @@ function TransactionForm({ initial }: { initial?: Transaction }) {
           <ThemedText type="small" themeColor="textSecondary">
             Amount
           </ThemedText>
-          <View style={styles.amountRow}>
-            <ThemedText style={styles.rupee}>₹</ThemedText>
-            <TextInput
-              value={amount}
-              onChangeText={(t) => setAmount(sanitizeAmountInput(t))}
-              placeholder="0"
-              placeholderTextColor={theme.textSecondary}
-              keyboardType="decimal-pad"
-              autoFocus={!isEdit}
-              style={[styles.amountInput, { color: theme.text }]}
-            />
-          </View>
+          <AmountInput value={amount} onChangeText={(t) => setAmount(sanitizeAmountInput(t))} autoFocus={!isEdit} />
           {amountError ? <ErrorText>{amountError}</ErrorText> : null}
         </View>
 
@@ -241,9 +231,6 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { padding: Spacing.four, gap: Spacing.four, paddingBottom: Spacing.six },
   amountBox: { alignItems: 'center', gap: Spacing.one },
-  amountRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  rupee: { fontFamily: Type.display, fontSize: 36, lineHeight: 44 },
-  amountInput: { fontFamily: Type.displayHeavy, fontSize: 44, minWidth: 80, paddingVertical: 0 },
   group: { gap: Spacing.two },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
 });
